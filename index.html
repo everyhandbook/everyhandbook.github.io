@@ -16,6 +16,9 @@
 <meta name="twitter:image" content="https://everyhandbook.github.io/assets/og-card-2026.png">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#ffffff">
+<!-- 밝은/어두운 화면(12/6): 첫 그림 전에 <html data-theme>를 붙여 깜빡임이 없게 한다.
+     원본 사이트와 같은 저장 키(eh-site-theme) → 없으면 시스템 설정 → 없으면 밝은 판. 브라우저 막대 색(theme-color)도 함께 -->
+<script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem('eh-site-theme')}catch(e){}if(t!=='dark'&&t!=='light')t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.setAttribute('data-theme',t);if(t==='dark'){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#0b0e14')}})()</script>
 <link rel="canonical" href="https://everyhandbook.github.io/">
 <meta name="site-kind" content="other">
 <meta name="page-type" content="service">
@@ -147,6 +150,8 @@
 
   /* 장식 · 메가 메뉴: 「마친 프로젝트」 사진 카드는 메뉴 맨 끝 「프로젝트」와 같은 곳으로 가는 중복이라 뺐다(HTML). 두 열만 남는다 */
 </style>
+<!-- 밝은/어두운 화면 전환 버튼과 어두운 판 색(12/6). 페이지 CSS 뒤에 둔다 -->
+<link rel="stylesheet" href="assets/theme/theme.css">
 </head>
 <body>
 <!-- type: service (사람을 고용하는 쪽: 개인 소개 + 반복 업무 줄이기 의뢰)
@@ -186,6 +191,10 @@
       <div class="nav__item"><a class="nav__link" href="#request">의뢰</a></div>
       <div class="nav__item"><a class="nav__link" href="#projects">프로젝트</a></div>
     </nav>
+    <button class="nav__theme" type="button" data-theme-toggle aria-pressed="false" aria-label="어두운 화면" title="어두운 화면으로 보기">
+      <svg class="nav__theme-moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.3A7 7 0 0 1 7.7 3.5a7 7 0 1 0 8.8 8.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <svg class="nav__theme-sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 1.8v2.1M10 16.1v2.1M1.8 10h2.1M16.1 10h2.1M4.2 4.2l1.5 1.5M14.3 14.3l1.5 1.5M4.2 15.8l1.5-1.5M14.3 5.7l1.5-1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
     <div class="nav__actions">
       <a class="btn btn--primary" href="mailto:everyhandbook@gmail.com">메일로 문의하기</a>
     </div>
@@ -371,6 +380,38 @@
       else fail();
     });
   });
+  // 밝은/어두운 화면 전환(12/6): 버튼은 상태를 aria-pressed로 알리고, 고른 값은 원본 사이트와 같은 키에 저장한다.
+  // 저장값이 없으면 시스템 설정이 바뀔 때 따라간다. kit이 처음 한 번만 계산하는 값(html의 data-tone, 다이어그램의 data-ground)도 함께 맞춘다
+  (() => {
+    const html = document.documentElement;
+    const btn = document.querySelector('[data-theme-toggle]');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const sys = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+    const mark = dark => {
+      if (!btn) return;
+      btn.setAttribute('aria-pressed', String(dark));
+      btn.title = dark ? '밝은 화면으로 보기' : '어두운 화면으로 보기';
+    };
+    const apply = t => {
+      const dark = t === 'dark';
+      html.setAttribute('data-theme', t);
+      html.dataset.tone = dark ? 'dark' : 'light';
+      if (meta) meta.setAttribute('content', dark ? '#0b0e14' : '#ffffff');
+      document.querySelectorAll('.dg[data-ground]').forEach(el => { el.dataset.ground = dark ? 'dark' : 'light'; });
+      mark(dark);
+    };
+    mark(html.getAttribute('data-theme') === 'dark');
+    btn?.addEventListener('click', () => {
+      const t = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('eh-site-theme', t); } catch (e) {}
+      apply(t);
+    });
+    sys?.addEventListener?.('change', e => {
+      let saved = null;
+      try { saved = localStorage.getItem('eh-site-theme'); } catch (err) {}
+      if (saved !== 'dark' && saved !== 'light') apply(e.matches ? 'dark' : 'light');
+    });
+  })();
   // F7: 「작업」 메뉴 항목을 누르면 작업 섹션에서 그 항목의 화면이 열린다(행에 초점 → peek 전환)
   document.querySelectorAll('[data-peek-open]').forEach(a => a.addEventListener('click', () => {
     const row = document.querySelector('[data-peek-to="' + a.dataset.peekOpen + '"]');
