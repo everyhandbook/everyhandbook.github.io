@@ -7,12 +7,13 @@
       - 주황(사진의 경계선 색 그대로)  : AI가 그은 경계 다각형. alpha 255
       - 옅은 주황(alpha 낮음)          : 다각형 안쪽 물감(옅은 칠)
       - 청록                           : 지적 경계 같은 청록 선
-      - 무채색(먹)                     : 흰 선·번호·축척·건물 윤곽·숲 가장자리·밭고랑·나무 갓
-    어두운 화면에서는 ink-qgis.js가 무채색 화소만 밝은 먹색으로 바꿔 쓴다(별도 판 없음).
+      - 무채색(먹)                     : 흰 선·축척·건물 윤곽·숲 가장자리·밭고랑·나무 갓
+      - 번호 원                        : 흰 바탕·검은 테두리·숫자(사진의 번호 원과 같은 모양)
+    어두운 화면에서는 ink-qgis.js가 먹 화소만 밝은 먹색으로 바꿔 쓴다(번호 원은 그대로, 별도 판 없음).
   assets/ink/qgis-boundary-geom.js   붓 경로에 쓰는 다각형 꼭짓점·번호 위치(0~1 정규화 좌표)
 
 원본 사진은 읽기만 한다. 실행: python tools/ink-plate/make_qgis_ink_plate.py (레포 최상위에서)
-필요: numpy, opencv-python, Pillow
+필요: numpy, opencv-contrib-python(cv2.ximgproc 세선화), Pillow. 사이트 실행에는 필요 없는 제작 도구다
 미리보기: python tools/ink-plate/make_qgis_ink_plate.py <미리보기.png>  (밝은 판 | 어두운 판 | 원본 사진)
 """
 import json, os, sys
@@ -227,8 +228,12 @@ if scalebox:
 wash = cv2.GaussianBlur(region_full.astype(np.float32), (0, 0), 1.5) * 36
 lay(wash, ORANGE_RGB)
 lay(stroke([poly], 2.3, True), ORANGE_RGB)
-# (아) 번호 원: 테두리 + 숫자
+# (아) 번호 원: 흰 바탕 + 테두리 + 숫자 — 사진의 번호 원과 같은 모양(JS도 이 색을 바꾸지 않는다).
+#   바탕을 비워 두면 어두운 화면에서 밝은 숫자가 사진의 흰 원판과 겹치는 순간 회색 덩어리로 뭉개진다
 for num, (cx, cy, r) in named.items():
+    yy, xx = np.mgrid[0:H, 0:W]
+    disc = cv2.GaussianBlur(((xx - cx) ** 2 + (yy - cy) ** 2 < (r - 1.2) ** 2).astype(np.float32), (0, 0), 0.7)
+    lay(disc * 255, (255, 255, 255))
     ring = stroke([np.c_[cx + (r - 0.8) * np.cos(t), cy + (r - 0.8) * np.sin(t)] for t in [np.linspace(0, 2 * np.pi, 90)]], 1.5, True)
     lay(ring * 0.92, INK)
     x0, y0, rr = int(cx - r), int(cy - r), int(2 * r + 1)
